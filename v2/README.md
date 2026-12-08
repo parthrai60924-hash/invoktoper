@@ -1,0 +1,9 @@
+# Invoke Topper V2
+Standalone cloud-ready edition. Existing root app remains untouched. No OpenAI API key is used. This is not a verified production deployment.
+
+1. With a guardian, create a private Supabase project and run schema.sql once in SQL Editor. Enable Google OAuth and configure redirect URL for your HTTPS site. Set the project's public URL and publishable key in config.js (never use service role credentials).
+2. Host this v2 directory on HTTPS. To use GitHub Pages, select a supported Pages publishing configuration; no credentials, student photos or private schoolwork belong in the repository. The existing root app is separate.
+3. Sign in with two separate Google accounts. Privately exchange account IDs; student invites, parent accepts. Either may unlink. Parents see only linked students' tasks. Students cannot write verification or score directly. Copy tasks require private photo storage; study tasks need both DPP and test scores >=80. Parent independently reviews and approves or requests corrections. Exact-answer grading is not AI grading.
+4. ChatGPT prompts are copied manually; AI feedback is advisory. Existing ChatGPT chats cannot be silently accessed. An authenticated MCP plugin would require separate HTTPS hosting, OAuth configuration, account eligibility and consent. No automatic AI verification is claimed.
+5. In-app due reminders work while the page is open; optional browser notifications only 4–8 pm India time, not background push. No email or external notifications.
+6. Before real data, test SQL migration, OAuth callback, storage rules, separate accounts, rejected direct update and unlink access. No live project has been provisioned. Photos should be cropped to avoid names, school identifiers or other people. Use minimal personal information; no analytics or monitoring outside this study app. Delete unused evidence and account data through project admin until deletion UI is added.
