@@ -8,6 +8,6 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs",
-    "test": "node --check server.mjs && node --check app.js && node --check sw.js"
+    "test": "node --check server.mjs && node --check app.js && node --check sw.js && node --check v2/app.js && node --check v2/config.js && node --test v2/contract.test.mjs"
   }
 }

@@ -56,8 +56,8 @@ end $$;
 -- Private storage; path must start with student UUID, no public links.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('study-evidence','study-evidence',false,5000000,array['image/jpeg','image/png','image/webp']);
 create policy own_upload on storage.objects for insert to authenticated with check(bucket_id='study-evidence' and (storage.foldername(name))[1]=auth.uid()::text);
-create policy own_read on storage.objects for select to authenticated using(bucket_id='study-evidence' and ((storage.foldername(name))[1]=auth.uid()::text or exists(select 1 from public.parent_links l where l.student::text=(storage.foldername(name))[1] and l.parent=auth.uid() and l.accepted)));
-create policy own_delete on storage.objects for delete to authenticated using(bucket_id='study-evidence' and (storage.foldername(name))[1]=auth.uid()::text and not exists(select 1 from public.study_tasks t where t.evidence=name and t.status='verified'));
+create policy own_read on storage.objects for select to authenticated using(bucket_id='study-evidence' and ((storage.foldername(name))[1]=auth.uid()::text or exists(select 1 from public.study_tasks t join public.parent_links l on l.student=t.student where t.evidence=storage.objects.name and t.status in ('submitted','verified') and l.parent=auth.uid() and l.accepted)));
+create policy own_delete on storage.objects for delete to authenticated using(bucket_id='study-evidence' and (storage.foldername(name))[1]=auth.uid()::text and not exists(select 1 from public.study_tasks t where t.evidence=storage.objects.name and t.status in ('submitted','verified')));
 create function public.submit_work(i uuid,e text,r text) returns void language plpgsql security definer set search_path='' as $$
 declare t public.study_tasks; begin
  select * into t from public.study_tasks where id=i and student=auth.uid() for update;
@@ -69,7 +69,8 @@ declare t public.study_tasks; begin
 end $$;
 create function public.set_quiz(i uuid,p text,q jsonb) returns void language plpgsql security definer set search_path='' as $$
 declare x jsonb; begin
- if not exists(select 1 from public.study_tasks t join public.parent_links l on l.student=t.student where t.id=i and t.kind='study' and t.status in ('pending','correction') and l.parent=auth.uid() and l.accepted) then raise exception 'Linked reviewer only'; end if;
+ perform 1 from public.study_tasks t join public.parent_links l on l.student=t.student where t.id=i and t.kind='study' and t.status in ('pending','correction') and l.parent=auth.uid() and l.accepted for update of t;
+ if not found then raise exception 'Linked reviewer only'; end if;
  if jsonb_typeof(q)<>'array' or jsonb_array_length(q) not between 1 and 20 then raise exception 'Invalid quiz'; end if;
  for x in select value from jsonb_array_elements(q) loop
  if jsonb_typeof(x->'question') is distinct from 'string' or jsonb_typeof(x->'answer') is distinct from 'string' or length(trim(x->>'question'))=0 or length(trim(x->>'answer'))=0 then raise exception 'Invalid question'; end if;
@@ -85,7 +86,8 @@ declare result jsonb; begin
 end $$;
 create function public.grade_quiz(i uuid,p text,answers jsonb) returns integer language plpgsql security definer set search_path='' as $$
 declare q jsonb; n int; result int; begin
- if not exists(select 1 from public.study_tasks where id=i and student=auth.uid() and status in ('pending','correction')) then raise exception 'Task unavailable'; end if;
+ perform 1 from public.study_tasks where id=i and student=auth.uid() and status in ('pending','correction') for update;
+ if not found then raise exception 'Task unavailable'; end if;
  select questions into q from public.assessments where task=i and phase=p;
  if q is null or jsonb_typeof(answers)<>'array' or jsonb_array_length(answers)<>jsonb_array_length(q) then raise exception 'Invalid answers'; end if;
  n:=jsonb_array_length(q);
